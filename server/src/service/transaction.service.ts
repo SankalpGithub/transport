@@ -1,4 +1,3 @@
-import vehicles from "../data/vehicles.json" with { type: "json" };
 import {
   createTransaction as createTransactionRepository,
   deleteTransaction as deleteTransactionRepository,
@@ -6,15 +5,14 @@ import {
   getTransactions as getTransactionsRepository,
   updateTransaction as updateTransactionRepository,
 } from "../repository/transaction.repository.js";
+import { getVehicleById } from "../repository/vehicle.repository.js";
 import type {
   CreateTransactionInput,
   UpdateTransactionInput,
 } from "../types/transaction.type.js";
 
-const vehicleIds = new Set(vehicles.map((vehicle) => vehicle.id));
-
-export function isKnownVehicleId(id: number): boolean {
-  return vehicleIds.has(id);
+export async function isKnownVehicleId(id: number): Promise<boolean> {
+  return (await getVehicleById(id)) !== null;
 }
 
 export function createTransaction(input: CreateTransactionInput) {

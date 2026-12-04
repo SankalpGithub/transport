@@ -209,17 +209,17 @@ function parseUpdateInput(body: unknown): UpdateTransactionInput | null {
   return input;
 }
 
-function hasValidVehicle(
+async function hasValidVehicle(
   vehicleId: number | undefined,
   res: Response,
-): boolean {
+): Promise<boolean> {
   if (
     vehicleId !== undefined &&
-    !transactionService.isKnownVehicleId(vehicleId)
+    !(await transactionService.isKnownVehicleId(vehicleId))
   ) {
     res.status(400).json({
       success: false,
-      message: "vehicle_id must match an id in src/data/vehicles.json",
+      message: "vehicle_id must match a registered vehicle",
     });
     return false;
   }
@@ -243,11 +243,10 @@ export async function createTransaction(
     );
     return;
   }
-  if (!hasValidVehicle(input.vehicle_id, res)) {
-    return;
-  }
-
   try {
+    if (!(await hasValidVehicle(input.vehicle_id, res))) {
+      return;
+    }
     const transaction = await transactionService.createTransaction(input);
     res.status(201).json({ success: true, data: transaction });
   } catch (error) {
@@ -310,11 +309,10 @@ export async function updateTransaction(
     );
     return;
   }
-  if (!hasValidVehicle(input.vehicle_id, res)) {
-    return;
-  }
-
   try {
+    if (!(await hasValidVehicle(input.vehicle_id, res))) {
+      return;
+    }
     const transaction = await transactionService.updateTransaction(id, input);
     if (!transaction) {
       res.status(404).json({ success: false, message: "Transaction not found" });
