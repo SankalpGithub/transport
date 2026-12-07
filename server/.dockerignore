@@ -1,0 +1,8 @@
+.env*
+node_modules
+dist
+coverage
+*.tsbuildinfo
+.git
+npm-debug.log*
+pnpm-debug.log*

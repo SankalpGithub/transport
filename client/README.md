@@ -10,8 +10,36 @@ Express API.
 2. Start this client from the `client` directory with `pnpm dev`.
 3. Open `http://localhost:3001`.
 
-The client proxies `/api/*` requests to `http://localhost:8000/api/*`. To use a
-different API address, set `BACKEND_URL` before starting Next.js.
+The client proxies `/api/*` requests to `http://localhost:8000/api/*`. Copy
+`.env.example` to `.env.local` to configure the backend URL; change
+`BACKEND_URL` there if your API runs at a different address.
+
+## Docker on AWS EC2
+
+The root `compose.yaml` runs PostgreSQL, the API, the client, and Nginx. Only
+Nginx's port 80 is published; the database and application ports remain on the
+private Docker network.
+
+1. Copy `.env.example` to `.env` in the repository root and set a unique,
+   strong `DB_PASSWORD`.
+2. On the EC2 instance, allow inbound TCP port 80 in its security group. Do not
+   expose ports 3001 or 5432.
+3. From the repository root, start the stack:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+Open `http://<EC2-public-ip>/`. Follow logs with
+`docker compose logs -f`; stop the stack with `docker compose down`. The named
+PostgreSQL volume survives `docker compose down`; `docker compose down -v`
+deletes that database data. The schema file is applied only when PostgreSQL
+initializes an empty volume.
+
+The client image is built with `BACKEND_URL=http://server:8000`, using the API's
+Compose service name. The database password is passed to the containers at
+runtime and is not copied into either image. Configure HTTPS and allow inbound
+443 separately when a domain and TLS certificate are available.
 
 ## Available screens
 
