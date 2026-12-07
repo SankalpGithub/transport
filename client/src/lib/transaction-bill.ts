@@ -218,7 +218,7 @@ function dateRangeLabel(month: string): string {
 }
 
 function excelDate(value: string): Date {
-  return new Date(`${value}T00:00:00`);
+  return new Date(`${value}T00:00:00.000Z`);
 }
 
 function setBorder(cell: ExcelCell): void {
