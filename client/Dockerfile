@@ -41,6 +41,6 @@ COPY --from=build --chown=node:node /app/package.json ./package.json
 
 USER node
 
-EXPOSE 3001
+EXPOSE 3000
 
-CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", "3001"]
+CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
