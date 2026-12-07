@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import * as transactionService from "../service/transaction.service.js";
 import type {
   CreateTransactionInput,
+  TransactionCommodityInput,
   UpdateTransactionInput,
 } from "../types/transaction.type.js";
 
@@ -79,6 +80,33 @@ function parseQuantity(value: unknown): string | null {
   return `${Number(whole)}.${fraction.padEnd(2, "0")}`;
 }
 
+function parseCommodities(value: unknown): TransactionCommodityInput[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const commodities: TransactionCommodityInput[] = [];
+  const seen = new Set<number>();
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      !isInteger(item.commodity_id) ||
+      item.commodity_id <= 0 ||
+      !isInteger(item.permit_no) ||
+      item.permit_no < 0 ||
+      seen.has(item.commodity_id)
+    ) {
+      return null;
+    }
+    const quantity = parseQuantity(item.quantity);
+    if (quantity === null) return null;
+    seen.add(item.commodity_id);
+    commodities.push({
+      commodity_id: item.commodity_id,
+      permit_no: item.permit_no,
+      quantity,
+    });
+  }
+  return commodities;
+}
+
 function parseId(value: string | string[] | undefined): number | null {
   if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
     return null;
@@ -121,12 +149,14 @@ function parseCreateInput(body: unknown): CreateTransactionInput | null {
   const phhWheat = parseQuantity(body.phh_wheat);
   const phhRice = parseQuantity(body.phh_rice);
   const sugar = parseQuantity(body.sugar);
+  const commodities = parseCommodities(body.commodities);
   if (
     aayWheat === null ||
     aayRice === null ||
     phhWheat === null ||
     phhRice === null ||
-    sugar === null
+    sugar === null ||
+    commodities === null
   ) {
     return null;
   }
@@ -146,6 +176,7 @@ function parseCreateInput(body: unknown): CreateTransactionInput | null {
     sugar,
     vehicle_id: vehicleId,
     date: body.date,
+    commodities,
   };
 }
 
@@ -157,6 +188,7 @@ function parseUpdateInput(body: unknown): UpdateTransactionInput | null {
   const allowedFields: readonly string[] = [
     ...integerFields,
     ...quantityFields,
+    "commodities",
     "date",
   ];
   const keys = Object.keys(body);
@@ -190,6 +222,12 @@ function parseUpdateInput(body: unknown): UpdateTransactionInput | null {
       return null;
     }
     input[field] = quantity;
+  }
+
+  if (body.commodities !== undefined) {
+    const commodities = parseCommodities(body.commodities);
+    if (commodities === null) return null;
+    input.commodities = commodities;
   }
 
   if (body.date !== undefined) {
@@ -226,6 +264,25 @@ async function hasValidVehicle(
   return true;
 }
 
+async function hasValidCommodities(
+  commodities: TransactionCommodityInput[] | undefined,
+  res: Response,
+): Promise<boolean> {
+  if (
+    commodities !== undefined &&
+    !(await transactionService.areKnownCommodityIds(
+      commodities.map((commodity) => commodity.commodity_id),
+    ))
+  ) {
+    res.status(400).json({
+      success: false,
+      message: "Every commodity_id must match a registered commodity",
+    });
+    return false;
+  }
+  return true;
+}
+
 function sendInvalidRequest(res: Response, message: string): void {
   res.status(400).json({ success: false, message });
 }
@@ -245,6 +302,9 @@ export async function createTransaction(
   }
   try {
     if (!(await hasValidVehicle(input.vehicle_id, res))) {
+      return;
+    }
+    if (!(await hasValidCommodities(input.commodities, res))) {
       return;
     }
     const transaction = await transactionService.createTransaction(input);
@@ -311,6 +371,9 @@ export async function updateTransaction(
   }
   try {
     if (!(await hasValidVehicle(input.vehicle_id, res))) {
+      return;
+    }
+    if (!(await hasValidCommodities(input.commodities, res))) {
       return;
     }
     const transaction = await transactionService.updateTransaction(id, input);

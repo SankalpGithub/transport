@@ -15,8 +15,32 @@ export interface Transaction {
   total: string;
   vehicle_id: number;
   date: string;
+  commodities: TransactionCommodity[];
 }
 
-export type CreateTransactionInput = Omit<Transaction, "id" | "total">;
+export interface TransactionCommodity {
+  commodity_id: number;
+  name: string;
+  rate_per_kg: string;
+  permit_no: number;
+  quantity: string;
+}
 
-export type UpdateTransactionInput = Partial<CreateTransactionInput>;
+export interface TransactionCommodityInput {
+  commodity_id: number;
+  permit_no: number;
+  quantity: string;
+}
+
+export type CreateTransactionInput = Omit<
+  Transaction,
+  "id" | "total" | "commodities"
+> & {
+  commodities: TransactionCommodityInput[];
+};
+
+export type UpdateTransactionInput = Partial<
+  Omit<CreateTransactionInput, "commodities">
+> & {
+  commodities?: TransactionCommodityInput[];
+};
