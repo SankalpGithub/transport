@@ -1886,7 +1886,7 @@ function TransactionDialog({
                           name={`commodity_${commodity.id}_quantity`}
                           type="text"
                           inputMode="decimal"
-                          pattern="\\d{1,10}(\\.\\d{1,2})?"
+                          pattern="[0-9]{1,10}([.][0-9]{1,2})?"
                           placeholder="e.g. 20.50"
                           value={entry.quantity}
                           onChange={(event) => {
